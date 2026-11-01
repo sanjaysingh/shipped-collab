@@ -34,7 +34,7 @@ npm run website:create -- blue-otter
 
 ## Deploy
 
-1. Create the storage. Keep the D1 database id for the `D1_DATABASE_ID` secret. Do not paste it into a file in this repo:
+1. Create the storage. Keep the D1 database id for the `D1_DATABASE_ID` variable. Do not paste it into a file in this repo:
 
 ```sh
 npx wrangler d1 create shipped-collab
@@ -47,16 +47,16 @@ Use a long administrator password. The local `ship-local` value is only for your
 
 2. On your zone, add one proxied DNS record for each host: the home, the editor, and the sites host. Each record is a single name, not a wildcard. The free certificate on the zone covers one label under the zone.
 
-3. Push to `main`. The deploy workflow publishes the Worker. Repository secrets, not files in this repo, hold the deployment:
+3. Push to `main`. The deploy workflow publishes the Worker. The API token is a repository secret. The other deployment values are repository variables. None of them belong in a file in this repo:
 
-| Secret | Purpose |
-|---|---|
-| `CLOUDFLARE_API_TOKEN` | Deploy access |
-| `CLOUDFLARE_ACCOUNT_ID` | Cloudflare account |
-| `ADMIN_HOST` | Home hostname |
-| `EDITOR_HOST` | Editor hostname |
-| `SITES_HOST` | Live-site hostname |
-| `D1_DATABASE_ID` | D1 database id |
+| Name | Stored as | Purpose |
+|---|---|---|
+| `CLOUDFLARE_API_TOKEN` | Secret | Deploy access |
+| `CLOUDFLARE_ACCOUNT_ID` | Variable | Cloudflare account |
+| `ADMIN_HOST` | Variable | Home hostname |
+| `EDITOR_HOST` | Variable | Editor hostname |
+| `SITES_HOST` | Variable | Live-site hostname |
+| `D1_DATABASE_ID` | Variable | D1 database id |
 
 `npm run deploy` builds first, then writes those values into the build output before publishing. The committed `wrangler.jsonc` has empty hosts and a placeholder database id.
 

@@ -20,8 +20,8 @@ jobs:
       - run: npm run deploy
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          ADMIN_HOST: ${{ secrets.ADMIN_HOST }}
-          EDITOR_HOST: ${{ secrets.EDITOR_HOST }}
-          SITES_HOST: ${{ secrets.SITES_HOST }}
-          D1_DATABASE_ID: ${{ secrets.D1_DATABASE_ID }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          ADMIN_HOST: ${{ vars.ADMIN_HOST }}
+          EDITOR_HOST: ${{ vars.EDITOR_HOST }}
+          SITES_HOST: ${{ vars.SITES_HOST }}
+          D1_DATABASE_ID: ${{ vars.D1_DATABASE_ID }}
