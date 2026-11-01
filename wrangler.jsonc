@@ -1,0 +1,65 @@
+{
+	"$schema": "./node_modules/wrangler/config-schema.json",
+	"name": "shipped-collab",
+	"main": "./worker/index.ts",
+	"compatibility_date": "2026-10-26",
+	"upload_source_maps": true,
+	"observability": {
+		"enabled": true,
+		"traces": {
+			"enabled": true
+		}
+	},
+	"secrets": {
+		"required": [
+			"CREATOR_PASSPHRASE"
+		]
+	},
+	"vars": {
+		"ADMIN_HOST": "",
+		"EDITOR_HOST": "",
+		"SITES_HOST": ""
+	},
+	"assets": {
+		"binding": "ASSETS",
+		"not_found_handling": "none",
+		"run_worker_first": true
+	},
+	"r2_buckets": [
+		{
+			"binding": "FILES",
+			"bucket_name": "shipped-collab-files"
+		}
+	],
+	"d1_databases": [
+		{
+			"binding": "DB",
+			"database_name": "shipped-collab",
+			"database_id": "00000000-0000-0000-0000-000000000000",
+			"migrations_dir": "migrations"
+		}
+	],
+	"durable_objects": {
+		"bindings": [
+			{
+				"name": "JOIN_LIMIT",
+				"class_name": "JoinLimiter"
+			}
+		]
+	},
+	"migrations": [
+		{
+			"tag": "v1",
+			"new_sqlite_classes": [
+				"WorkspaceRoom",
+				"JoinLimiter"
+			]
+		},
+		{
+			"tag": "v2",
+			"deleted_classes": [
+				"WorkspaceRoom"
+			]
+		}
+	]
+}

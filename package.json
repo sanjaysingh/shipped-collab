@@ -1,0 +1,33 @@
+{
+  "name": "shipped-collab",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler d1 migrations apply shipped-collab --local && vite dev",
+    "build": "vite build",
+    "preview": "npm run build && vite preview",
+    "deploy": "node scripts/prepare-deploy.mjs",
+    "types": "wrangler types",
+    "test": "node --experimental-strip-types --test worker/paths.test.ts worker/route.test.ts worker/names.test.ts worker/session.test.ts",
+    "workspace:create": "node scripts/create-workspace.mjs",
+    "website:create": "node scripts/create-workspace.mjs",
+    "check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@monaco-editor/react": "^4.7.0",
+    "@vscode/codicons": "^0.0.46-24",
+    "monaco-editor": "^0.57.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@cloudflare/vite-plugin": "^1.65.0",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.1.2",
+    "typescript": "^7.0.2",
+    "vite": "^8.3.5",
+    "wrangler": "^4.154.0"
+  }
+}

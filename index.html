@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Shipped</title>
+    <script>
+      try {
+        document.documentElement.dataset.theme = localStorage.getItem("shipped-theme") === "light" ? "light" : "dark";
+      } catch (error) {}
+    </script>
+    <style>
+      html, body, #root { height: 100%; margin: 0; background: #1e1e1e; color: #cccccc; }
+      html[data-theme="light"], html[data-theme="light"] body { background: #ffffff; color: #3b3b3b; }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
