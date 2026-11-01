@@ -80,6 +80,7 @@ describe("starter files", () => {
     const html = STARTER_FILES.find((file) => file.path === "index.html")?.content ?? "";
     assert.match(html, /href="styles\.css"/);
     assert.match(html, /src="main\.js"/);
+    assert.match(html, /<table>/);
     assert.doesNotMatch(html, /(?:href|src)="\//);
   });
 });
