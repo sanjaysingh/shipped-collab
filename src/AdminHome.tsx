@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { ApiError, createWebsite, listWebsites, loginAdmin, logoutAdmin, resetWebsiteCode, type WebsiteSummary } from "./api";
-import { Icon } from "./icons";
+import { ApiError, createWebsite, deleteWebsite, listWebsites, loginAdmin, logoutAdmin, resetWebsiteCode, type WebsiteSummary } from "./api";
+import { Gate } from "./Gate";
+import { IconButton, IconLink } from "./icons";
 import { clientHosts } from "./hosts";
 import { publicOrigins } from "../worker/route";
 
@@ -19,6 +20,9 @@ export function AdminHome({ themeLabel, onToggleTheme }: { themeLabel: string; o
   const [resetSlug, setResetSlug] = useState<string | null>(null);
   const [resetError, setResetError] = useState("");
   const [resetPending, setResetPending] = useState(false);
+  const [deleteSlug, setDeleteSlug] = useState<string | null>(null);
+  const [deleteError, setDeleteError] = useState("");
+  const [deletePending, setDeletePending] = useState(false);
   const [revealed, setRevealed] = useState<Revealed | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
 
@@ -65,6 +69,7 @@ export function AdminHome({ themeLabel, onToggleTheme }: { themeLabel: string; o
     setWebsites([]);
     setRevealed(null);
     setResetSlug(null);
+    setDeleteSlug(null);
     setPhase("out");
   }
 
@@ -81,6 +86,7 @@ export function AdminHome({ themeLabel, onToggleTheme }: { themeLabel: string; o
       }
       setName("");
       setResetSlug(null);
+      setDeleteSlug(null);
       setRevealed({ slug: session.slug, code: session.code, editorUrl: session.editorUrl, action: "created" });
       setWebsites(await listWebsites());
     } catch (caught) {
@@ -115,6 +121,28 @@ export function AdminHome({ themeLabel, onToggleTheme }: { themeLabel: string; o
     }
   }
 
+  async function remove(event: FormEvent) {
+    event.preventDefault();
+    if (!deleteSlug) return;
+    const slug = deleteSlug;
+    setDeletePending(true);
+    setDeleteError("");
+    try {
+      await deleteWebsite(slug);
+      setDeleteSlug(null);
+      setRevealed((current) => (current?.slug === slug ? null : current));
+      setWebsites((current) => current.filter((website) => website.slug !== slug));
+    } catch (caught) {
+      if (caught instanceof ApiError && caught.status === 401) {
+        setPhase("out");
+        return;
+      }
+      setDeleteError(caught instanceof Error ? caught.message : "Could not delete the website.");
+    } finally {
+      setDeletePending(false);
+    }
+  }
+
   async function copy(value: string, kind: string) {
     try {
       await navigator.clipboard.writeText(value);
@@ -125,37 +153,23 @@ export function AdminHome({ themeLabel, onToggleTheme }: { themeLabel: string; o
   }
 
   return (
-    <div className="gate">
-      <header className="gate-bar">
-        <span>Shipped</span>
-        <span className="gate-bar-actions">
-          {phase === "in" ? (
-            <button type="button" className="btn secondary" onClick={() => void logout()}>
-              Log out
-            </button>
-          ) : null}
-          <button type="button" className="gate-theme" onClick={onToggleTheme} title="Switch color theme">
-            <Icon name="color-mode" />
-            {themeLabel}
-          </button>
-        </span>
-      </header>
-      {phase === "loading" ? (
-        <main className="gate-main">
-          <p className="gate-kicker">Shipped</p>
-        </main>
-      ) : null}
+    <Gate
+      themeLabel={themeLabel}
+      onToggleTheme={onToggleTheme}
+      trailing={phase === "in" ? <IconButton name="sign-out" label="Log out" onClick={() => void logout()} /> : null}
+    >
+      {phase === "loading" ? <p className="gate-status">Loading</p> : null}
       {phase === "out" ? (
-        <main className="gate-main">
-          <p className="gate-kicker">Shipped</p>
+        <div className="gate-hero">
           <h1>A private address for every website.</h1>
           <p className="gate-lead">
             Create a website, then hand someone its editor address and a website-edit-code. They can change that website. The list of websites stays here.
           </p>
-          <form className="gate-login" onSubmit={login}>
-            <label>
-              Administrator password
+          <form className="gate-card" onSubmit={login}>
+            <label htmlFor="admin-password">Administrator password</label>
+            <div className="field">
               <input
+                id="admin-password"
                 className="input"
                 type="password"
                 value={password}
@@ -163,22 +177,28 @@ export function AdminHome({ themeLabel, onToggleTheme }: { themeLabel: string; o
                 autoComplete="current-password"
                 required
               />
-            </label>
-            <button className="btn" type="submit" disabled={loginPending}>
-              {loginPending ? "Logging in…" : "Log in"}
-            </button>
+              <IconButton
+                className="icon-btn-solid"
+                type="submit"
+                name={loginPending ? "loading" : "arrow-right"}
+                spin={loginPending}
+                label={loginPending ? "Logging in" : "Log in"}
+                disabled={loginPending}
+              />
+            </div>
             {loginError ? <p className="form-error">{loginError}</p> : null}
             {loadError ? <p className="form-error">{loadError}</p> : null}
           </form>
-        </main>
+        </div>
       ) : null}
       {phase === "in" ? (
-        <main className="gate-main gate-console">
+        <div className="gate-console">
           <h1>Websites</h1>
           <form className="gate-create" onSubmit={create}>
-            <label>
-              Name
+            <label htmlFor="website-name">New website</label>
+            <div className="field">
               <input
+                id="website-name"
                 className="input"
                 value={name}
                 onChange={(event) => setName(event.target.value)}
@@ -188,78 +208,123 @@ export function AdminHome({ themeLabel, onToggleTheme }: { themeLabel: string; o
                 placeholder="blue-otter"
                 required
               />
-            </label>
-            <button className="btn" type="submit" disabled={createPending}>
-              {createPending ? "Creating…" : "Create website"}
-            </button>
+              <IconButton
+                className="icon-btn-solid"
+                type="submit"
+                name={createPending ? "loading" : "add"}
+                spin={createPending}
+                label={createPending ? "Creating website" : "Create website"}
+                disabled={createPending}
+              />
+            </div>
           </form>
           {createError ? <p className="form-error">{createError}</p> : null}
-          {websites.length === 0 ? <p className="gate-lead">No websites yet.</p> : null}
+          {websites.length === 0 ? <p className="gate-status">No websites yet.</p> : null}
           {websites.length > 0 ? (
             <ul className="website-list">
               {websites.map((website) => {
                 const urls = publicOrigins(location.href, clientHosts());
                 const site = `${urls.sites}/${website.slug}/`;
                 const editor = `${urls.editor}/${website.slug}`;
+                const resetting = resetSlug === website.slug;
+                const deleting = deleteSlug === website.slug;
                 return (
-                  <li className="website-row" key={website.slug}>
-                    <span className="website-name">{website.slug}</span>
-                    <span className="website-actions">
-                      <a className="btn secondary" href={site} target="_blank" rel="noreferrer">
-                        Open
-                      </a>
-                      <button type="button" className="btn secondary" onClick={() => void copy(editor, `${website.slug}:editor`)}>
-                        {copied === `${website.slug}:editor` ? "Copied" : "Copy editor address"}
-                      </button>
-                      <button
-                        type="button"
-                        className="btn secondary"
-                        onClick={() => {
-                          setRevealed(null);
-                          setResetError("");
-                          setResetSlug(website.slug);
-                        }}
-                      >
-                        Reset
-                      </button>
-                    </span>
+                  <li className={resetting || deleting ? "website-item editing" : "website-item"} key={website.slug}>
+                    <div className="website-row">
+                      <span className="website-name">{website.slug}</span>
+                      <span className="website-actions">
+                        <IconLink name="link-external" label={`Open ${website.slug}`} href={site} />
+                        <IconLink name="edit" label={`Edit ${website.slug}`} href={editor} />
+                        <IconButton
+                          name="key"
+                          label={`Reset website-edit-code for ${website.slug}`}
+                          aria-pressed={resetting}
+                          onClick={() => {
+                            setRevealed(null);
+                            setResetError("");
+                            setDeleteSlug(null);
+                            setResetSlug(resetting ? null : website.slug);
+                          }}
+                        />
+                        <IconButton
+                          name="trash"
+                          label={`Delete ${website.slug}`}
+                          aria-pressed={deleting}
+                          onClick={() => {
+                            setRevealed(null);
+                            setDeleteError("");
+                            setResetSlug(null);
+                            setDeleteSlug(deleting ? null : website.slug);
+                          }}
+                        />
+                      </span>
+                    </div>
+                    {resetting ? (
+                      <form className="website-reset" onSubmit={reset}>
+                        <p>
+                          Reset the website-edit-code for <strong>{website.slug}</strong>. The previous code will stop working.
+                        </p>
+                        <div className="website-reset-actions">
+                          <button className="btn" type="submit" disabled={resetPending}>
+                            {resetPending ? "Resetting…" : "Reset code"}
+                          </button>
+                          <button className="btn secondary" type="button" onClick={() => setResetSlug(null)}>
+                            Close
+                          </button>
+                        </div>
+                        {resetError ? <p className="form-error">{resetError}</p> : null}
+                      </form>
+                    ) : null}
+                    {deleting ? (
+                      <form className="website-reset" onSubmit={remove}>
+                        <p>
+                          Delete <strong>{website.slug}</strong> and its live site. This cannot be undone.
+                        </p>
+                        <div className="website-reset-actions">
+                          <button className="btn" type="submit" disabled={deletePending}>
+                            {deletePending ? "Deleting…" : "Delete website"}
+                          </button>
+                          <button className="btn secondary" type="button" onClick={() => setDeleteSlug(null)}>
+                            Close
+                          </button>
+                        </div>
+                        {deleteError ? <p className="form-error">{deleteError}</p> : null}
+                      </form>
+                    ) : null}
                   </li>
                 );
               })}
             </ul>
           ) : null}
-          {resetSlug ? (
-            <form className="join-panel" onSubmit={reset}>
-              <p className="welcome-status">Reset the website-edit-code for {resetSlug}. The previous one will stop working.</p>
-              <button className="btn" type="submit" disabled={resetPending}>
-                {resetPending ? "Resetting…" : "Reset website-edit-code"}
-              </button>
-              {resetError ? <p className="form-error">{resetError}</p> : null}
-            </form>
-          ) : null}
           {revealed ? (
-            <div className="join-panel">
-              <p className="welcome-status">
+            <div className="gate-card gate-note">
+              <p>
                 {revealed.action === "created"
-                  ? `Website ${revealed.slug} is ready. Save this website-edit-code; it is shown once.`
+                  ? `Website ${revealed.slug} is ready. Save this website-edit-code. It is shown once.`
                   : `New website-edit-code for ${revealed.slug}. The previous one no longer works.`}
               </p>
               <p className="code-reveal">
                 <code>{revealed.code}</code>
+                <IconButton
+                  name={copied === "reveal:code" ? "check" : "copy"}
+                  label={copied === "reveal:code" ? "Copied website-edit-code" : "Copy website-edit-code"}
+                  onClick={() => void copy(revealed.code, "reveal:code")}
+                />
               </p>
-              <p className="welcome-status">{revealed.editorUrl}</p>
-              <div className="website-actions">
-                <button type="button" className="btn secondary" onClick={() => void copy(revealed.code, "reveal:code")}>
-                  {copied === "reveal:code" ? "Copied" : "Copy website-edit-code"}
-                </button>
-                <button type="button" className="btn secondary" onClick={() => void copy(revealed.editorUrl, "reveal:editor")}>
-                  {copied === "reveal:editor" ? "Copied" : "Copy editor address"}
-                </button>
-              </div>
+              <p className="gate-url">
+                <a href={revealed.editorUrl} target="_blank" rel="noreferrer">
+                  {revealed.editorUrl}
+                </a>
+                <IconButton
+                  name={copied === "reveal:editor" ? "check" : "copy"}
+                  label={copied === "reveal:editor" ? "Copied editor address" : "Copy editor address"}
+                  onClick={() => void copy(revealed.editorUrl, "reveal:editor")}
+                />
+              </p>
             </div>
           ) : null}
-        </main>
+        </div>
       ) : null}
-    </div>
+    </Gate>
   );
 }

@@ -1,7 +1,8 @@
-import { lazy, Suspense, useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useState, type FormEvent } from "react";
 import { ApiError, joinWebsite, loadEditor, logoutEditor, type SessionInfo } from "./api";
 import { AdminHome } from "./AdminHome";
-import { Icon } from "./icons";
+import { Gate } from "./Gate";
+import { IconButton } from "./icons";
 import { clientHosts } from "./hosts";
 import { editorSlug, hostRole } from "../worker/route";
 import { useTheme } from "./theme";
@@ -16,7 +17,6 @@ export function App() {
   if (role === "admin") return <AdminHome themeLabel={themeLabel} onToggleTheme={toggle} />;
   return (
     <Gate>
-      <p className="gate-kicker">Sites</p>
       <h1>Each website has its own address.</h1>
     </Gate>
   );
@@ -43,8 +43,9 @@ function EditorHost({
   if (!slug) {
     return (
       <Gate themeLabel={themeLabel} onToggleTheme={onToggleTheme}>
-        <p className="gate-kicker">Editor</p>
-        <h1>Open a website from its editor address.</h1>
+        <div className="gate-hero">
+          <h1>Open a website from its editor address.</h1>
+        </div>
       </Gate>
     );
   }
@@ -94,7 +95,7 @@ function EditorGate({
 
   if (session) {
     return (
-      <Suspense fallback={<Gate themeLabel={themeLabel} onToggleTheme={onToggleTheme}><p className="gate-kicker">Opening editor…</p></Gate>}>
+      <Suspense fallback={<Gate themeLabel={themeLabel} onToggleTheme={onToggleTheme}><p className="gate-status">Opening editor…</p></Gate>}>
         <Editor
           slug={slug}
           knownCode={knownCode}
@@ -110,9 +111,10 @@ function EditorGate({
 
   return (
     <Gate themeLabel={themeLabel} onToggleTheme={onToggleTheme}>
-      <p className="gate-kicker">Editor</p>
-      <h1>{slug}</h1>
-      {session === undefined ? <p className="gate-lead">Checking this website…</p> : <JoinForm slug={slug} onJoin={(code, next) => { setKnownCode(code); setSession(next); }} />}
+      <div className="gate-hero">
+        <h1>{slug}</h1>
+        {session === undefined ? <p className="gate-lead">Checking this website…</p> : <JoinForm slug={slug} onJoin={(code, next) => { setKnownCode(code); setSession(next); }} />}
+      </div>
     </Gate>
   );
 }
@@ -142,11 +144,12 @@ function JoinForm({ slug, onJoin }: { slug: string; onJoin: (code: string, sessi
   }
 
   return (
-    <form className="gate-login" onSubmit={join}>
+    <form className="gate-card" onSubmit={join}>
       <p className="gate-lead">Enter the website-edit-code to edit this website.</p>
-      <label>
-        website-edit-code for {slug}
+      <label htmlFor="website-edit-code">Website-edit-code</label>
+      <div className="field">
         <input
+          id="website-edit-code"
           className="input"
           value={code}
           onChange={(event) => setCode(event.target.value)}
@@ -156,36 +159,17 @@ function JoinForm({ slug, onJoin }: { slug: string; onJoin: (code: string, sessi
           autoFocus
           required
         />
-      </label>
-      <button className="btn" type="submit" disabled={pending}>
-        {pending ? "Joining…" : "Open editor"}
-      </button>
+        <IconButton
+          className="icon-btn-solid"
+          type="submit"
+          name={pending ? "loading" : "arrow-right"}
+          spin={pending}
+          label={pending ? "Opening editor" : "Open editor"}
+          disabled={pending}
+        />
+      </div>
       {error ? <p className="form-error">{error}</p> : null}
     </form>
   );
 }
 
-function Gate({
-  themeLabel,
-  onToggleTheme,
-  children,
-}: {
-  themeLabel?: string;
-  onToggleTheme?: () => void;
-  children: ReactNode;
-}) {
-  return (
-    <div className="gate">
-      <header className="gate-bar">
-        <span>Shipped</span>
-        {themeLabel && onToggleTheme ? (
-          <button type="button" className="gate-theme" onClick={onToggleTheme} title="Switch color theme">
-            <Icon name="color-mode" />
-            {themeLabel}
-          </button>
-        ) : null}
-      </header>
-      <main className="gate-main">{children}</main>
-    </div>
-  );
-}

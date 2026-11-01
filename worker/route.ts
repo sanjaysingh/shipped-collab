@@ -15,7 +15,7 @@ export type Route =
   | { kind: "sites-home" }
   | { kind: "unknown" };
 
-const ADMIN_API = new Set(["/api/admin/login", "/api/admin/logout", "/api/websites", "/api/workspaces", "/api/websites/reset-code"]);
+const ADMIN_API = new Set(["/api/admin/login", "/api/admin/logout", "/api/websites", "/api/workspaces", "/api/websites/reset-code", "/api/websites/delete"]);
 
 export type HostNames = {
   admin: string;

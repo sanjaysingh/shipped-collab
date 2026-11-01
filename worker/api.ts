@@ -50,6 +50,7 @@ export async function handleApi(
     if ((pathname === "/api/websites" || pathname === "/api/workspaces") && request.method === "GET") return listWorkspaces(request, env);
     if ((pathname === "/api/websites" || pathname === "/api/workspaces") && request.method === "POST") return createWorkspace(request, env);
     if (pathname === "/api/websites/reset-code" && request.method === "POST") return resetWebsiteCode(request, env);
+    if (pathname === "/api/websites/delete" && request.method === "POST") return deleteWebsite(request, env);
     return json({ error: "Not found" }, 404);
   }
 
@@ -217,6 +218,25 @@ async function resetWebsiteCode(request: Request, env: Env): Promise<Response> {
   await env.DB.prepare("UPDATE workspaces SET code_hash = ? WHERE id = ?").bind(allocated.codeHash, website.id).run();
   const urls = publicUrls(request.url, env, website.slug);
   return json({ slug: website.slug, code: allocated.code, siteUrl: urls.siteUrl, editorUrl: urls.editorUrl });
+}
+
+async function deleteWebsite(request: Request, env: Env): Promise<Response> {
+  const admin = await requireAdmin(request, env);
+  if (admin instanceof Response) return admin;
+  const allowed = await env.JOIN_LIMIT.getByName(`delete:${clientIp(request)}`).attempt(30, 60 * 60 * 1000);
+  if (!allowed) return json({ error: "Too many website deletions. Wait an hour and try again." }, 429);
+
+  const named = await readNamedBody(request);
+  if (named instanceof Response) return named;
+  const website = await workspaceBySlug(env, named.slug);
+  if (!website) return json({ error: "That website does not exist." }, 404);
+
+  await deleteStoredFiles(env.FILES, website.id);
+  await env.DB.batch([
+    env.DB.prepare("DELETE FROM files WHERE workspace_id = ?").bind(website.id),
+    env.DB.prepare("DELETE FROM workspaces WHERE id = ?").bind(website.id),
+  ]);
+  return json({ ok: true });
 }
 
 async function list(request: Request, env: Env, slug: string): Promise<Response> {

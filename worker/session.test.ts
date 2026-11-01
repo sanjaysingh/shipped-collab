@@ -134,6 +134,50 @@ describe("handleApi", () => {
     assert.equal(other.status, 401);
     assert.doesNotMatch(await other.text(), /blue-otter/);
   });
+
+  it("deletes a website only after an administrator confirms the name", async () => {
+    const rows = [{ id: "1", slug: "harbor-desk", codeHash: "abc" }];
+    const deletedKeys: string[] = [];
+    const env = fakeEnv(rows, undefined, deletedKeys);
+    const denied = await handleApi(
+      request("https://admin.example.com/api/websites/delete", {
+        method: "POST",
+        body: JSON.stringify({ name: "harbor-desk" }),
+      }),
+      env,
+      "/api/websites/delete",
+      null,
+      "admin",
+    );
+    assert.equal(denied.status, 401);
+    assert.equal(rows.length, 1);
+
+    const login = await handleApi(
+      request("https://admin.example.com/api/admin/login", {
+        method: "POST",
+        body: JSON.stringify({ passphrase: PASSPHRASE }),
+      }),
+      env,
+      "/api/admin/login",
+      null,
+      "admin",
+    );
+    const cookie = (login.headers.get("set-cookie") ?? "").split(";")[0];
+    const removed = await handleApi(
+      request("https://admin.example.com/api/websites/delete", {
+        method: "POST",
+        headers: { cookie },
+        body: JSON.stringify({ name: "harbor-desk" }),
+      }),
+      env,
+      "/api/websites/delete",
+      null,
+      "admin",
+    );
+    assert.equal(removed.status, 200);
+    assert.equal(rows.length, 0);
+    assert.deepEqual(deletedKeys, ["1/index.html"]);
+  });
 });
 
 function request(url: string, init: RequestInit = {}): Request {
@@ -143,12 +187,20 @@ function request(url: string, init: RequestInit = {}): Request {
   return new Request(url, { ...init, headers });
 }
 
-function fakeEnv(rows: { id: string; slug: string; codeHash: string }[], onList?: () => void): Env {
+function fakeEnv(rows: { id: string; slug: string; codeHash: string }[], onList?: () => void, deletedKeys?: string[]): Env {
   return {
     CREATOR_PASSPHRASE: PASSPHRASE,
     ADMIN_HOST: "admin.example.com",
     EDITOR_HOST: "edit.example.com",
     SITES_HOST: "sites.example.com",
+    FILES: {
+      async list() {
+        return { objects: rows.map((row) => ({ key: `${row.id}/index.html` })), truncated: false };
+      },
+      async delete(keys: string[]) {
+        deletedKeys?.push(...keys);
+      },
+    },
     DB: {
       prepare(sql: string) {
         const state = { args: [] as unknown[] };
@@ -165,8 +217,16 @@ function fakeEnv(rows: { id: string; slug: string; codeHash: string }[], onList?
             onList?.();
             return { results: rows.map((row) => ({ slug: row.slug })) };
           },
-          async run() {},
+          async run() {
+            if (sql.startsWith("DELETE FROM workspaces")) {
+              const index = rows.findIndex((row) => row.id === state.args[0]);
+              if (index >= 0) rows.splice(index, 1);
+            }
+          },
         };
+      },
+      async batch(statements: { run: () => Promise<void> }[]) {
+        for (const statement of statements) await statement.run();
       },
     },
     JOIN_LIMIT: {

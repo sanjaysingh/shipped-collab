@@ -84,6 +84,10 @@ export function resetWebsiteCode(name: string): Promise<{ slug: string; code: st
   return send("/api/websites/reset-code", { method: "POST", body: JSON.stringify({ name }) }).then((response) => response.json());
 }
 
+export function deleteWebsite(name: string): Promise<void> {
+  return send("/api/websites/delete", { method: "POST", body: JSON.stringify({ name }) }).then(() => undefined);
+}
+
 export function loadEditor(slug: string): Promise<SessionInfo> {
   return send(editorApi(slug, "/api/session"), { method: "GET" }).then((response) => response.json());
 }

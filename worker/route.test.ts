@@ -39,6 +39,7 @@ describe("classify", () => {
     assert.deepEqual(classify("admin", "/api/websites"), { kind: "admin-api", pathname: "/api/websites" });
     assert.deepEqual(classify("admin", "/api/admin/login"), { kind: "admin-api", pathname: "/api/admin/login" });
     assert.deepEqual(classify("admin", "/api/websites/reset-code"), { kind: "admin-api", pathname: "/api/websites/reset-code" });
+    assert.deepEqual(classify("admin", "/api/websites/delete"), { kind: "admin-api", pathname: "/api/websites/delete" });
     assert.deepEqual(classify("admin", "/blue-otter"), { kind: "unknown" });
     assert.deepEqual(classify("admin", "/edit/blue-otter"), { kind: "unknown" });
     assert.deepEqual(classify("admin", "/assets/index.js"), { kind: "asset" });
