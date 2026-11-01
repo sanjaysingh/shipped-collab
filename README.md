@@ -58,7 +58,7 @@ Use a long administrator password. The local `ship-local` value is only for your
 | `SITES_HOST` | Live-site hostname |
 | `D1_DATABASE_ID` | D1 database id |
 
-`npm run deploy` writes `wrangler.generated.jsonc` from those values and does not commit it. The committed `wrangler.jsonc` has empty hosts and a placeholder database id.
+`npm run deploy` builds first, then writes those values into the build output before publishing. The committed `wrangler.jsonc` has empty hosts and a placeholder database id.
 
 Pull requests run the unit tests and the type check.
 
